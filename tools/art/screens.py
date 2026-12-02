@@ -296,8 +296,11 @@ def main():
     # ---------------- title (same in both languages)
     img = canvas(); forest_scene(img, ground_y=176)
     big_text(img, "FLICKI'S", 0, 18, 5, [10, 11, 12], center=True)
-    big_text(img, "ESCAPE", 0, 72, 5, [10, 11, 12], center=True)
-    save(img, pal(FOREST), 'bg_title.png')
+    # "ESCAPE DX": la edición renovada; DX en rojo (el color 13 del panel no se usa en el título)
+    x0 = (W - (text_width("ESCAPE", 5) + 14 + text_width("DX", 5))) // 2
+    big_text(img, "ESCAPE", x0, 72, 5, [10, 11, 12])
+    big_text(img, "DX", x0 + text_width("ESCAPE", 5) + 14, 72, 5, [13, 13, 13])
+    save(img, pal(FOREST, panel_bg=(224, 40, 64)), 'bg_title.png')
 
     # ---------------- language select
     img = canvas(); forest_scene(img, ground_y=176)

@@ -1,4 +1,4 @@
-# Flicki's Escape (SEGA Mega Drive / Genesis)
+# Flicki's Escape DX (SEGA Mega Drive / Genesis)
 
 [![Platform: Sega Mega Drive](https://img.shields.io/badge/Platform-Sega%20Mega%20Drive-blue.svg)](https://en.wikipedia.org/wiki/Sega_Genesis)
 [![Language: C](https://img.shields.io/badge/Language-C-green.svg)](https://en.wikipedia.org/wiki/C_(programming_language))
