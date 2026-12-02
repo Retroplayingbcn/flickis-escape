@@ -75,6 +75,41 @@ static void menu_opcion(const char* txt, u16 x, u16 y, bool sel) {
     menu_texto(sel ? ">" : " ", x, y, PAL0);
     menu_texto(txt, x + 2, y, sel ? PAL0 : PAL3);
 }
+// Filas de menú al estilo comercial: la elegida lleva una barra de color (espacios opacos de la fuente
+// con la paleta PAL2) y el valor entre flechas; las demás, etiqueta gris y valor en blanco.
+#define FILA_X0 3
+#define FILA_ANCHO 34
+static void menu_resalte() {
+    PAL_setColor(32 + 13, RGB24_TO_VDPCOLOR(0x3C54A0)); PAL_setColor(32 + 14, 0); PAL_setColor(32 + 15, 0xEEE);
+}
+static void menu_fila(u16 y, const char* etiqueta, const char* valor, bool sel, bool activa) {
+    char buf[FILA_ANCHO + 1];
+    memset(buf, ' ', FILA_ANCHO); buf[FILA_ANCHO] = 0;
+    u16 le = strlen(etiqueta);
+    if (!valor || !valor[0]) {                          // fila de acción: etiqueta centrada
+        memcpy(buf + (FILA_ANCHO - le) / 2, etiqueta, le);
+        menu_texto(buf, FILA_X0, y, sel ? PAL2 : (activa ? PAL1 : PAL3));
+        return;
+    }
+    memcpy(buf + 1, etiqueta, le);
+    if (sel) {
+        u16 lv = strlen(valor);
+        u16 x = FILA_ANCHO - 2 - lv - 2;
+        buf[x] = '<'; memcpy(buf + x + 2, valor, lv); buf[x + 2 + lv + 1] = '>';
+        menu_texto(buf, FILA_X0, y, PAL2);
+        return;
+    }
+    menu_texto(buf, FILA_X0, y, PAL3);
+    menu_texto(activa ? valor : "--", FILA_X0 + FILA_ANCHO - 3 - (activa ? strlen(valor) : 2), y, activa ? PAL0 : PAL3);
+}
+static void menu_descripcion(const char* a, const char* b, u16 y) {
+    char buf[FILA_ANCHO + 1];
+    memset(buf, ' ', FILA_ANCHO); buf[FILA_ANCHO] = 0;
+    menu_texto(buf, FILA_X0, y, PAL0); menu_texto(buf, FILA_X0, y + 2, PAL0);
+    menu_texto(a, (40 - strlen(a)) / 2, y, PAL0);
+    if (b) menu_texto(b, (40 - strlen(b)) / 2, y + 2, PAL3);
+}
+
 static void icono_item(u16 base, u16 item, u16 col, u16 fila) {
     u16 t = base + item * 4;
     VDP_setTileMapXY(BG_A, TILE_ATTR_FULL(PAL2, 1, 0, 0, t),     col,     fila);
@@ -145,36 +180,50 @@ void mostrar_pantalla_titulo() {
 }
 
 // ------------------------------------------------------------------ menú principal
+u16 menu_sel = 5;
+
+bool menu_fila_activa(u16 f) { return modo_jugadores == 0 || (f != 1 && f != 2 && f != 4); }
+
 void mostrar_menu_opciones() {
     char buf[40];
     pantalla_imagen(IMG(bg_opciones));
     VDP_loadFont(&ts_font_menu, DMA);
     menu_paletas(IMG(bg_opciones));
+    menu_resalte();
     musica_segun_estado(ESTADO_MENU);
 
-    sprintf(buf, T("PARTIDAS %-5ld   RECORD %06ld", "GAMES %-5ld      RECORD %06ld"), total_partidas, puntuacion_maxima);
-    menu_texto(buf, 3, 6, PAL3);
-    if (victorias_j1 + victorias_j2 > 0) {
-        sprintf(buf, T("ULTIMO VERSUS   J1 %ld - %ld J2", "LAST VERSUS     P1 %ld - %ld P2"), victorias_j1, victorias_j2);
-        menu_texto(buf, 3, 7, PAL3);
+    sprintf(buf, T("PARTIDAS %-4ld       RECORD %06ld", "GAMES %-4ld          RECORD %06ld"), total_partidas, puntuacion_maxima);
+    menu_texto(buf, 4, 6, PAL3);
+
+    static const char* dif_es[3] = { "FACIL", "NORMAL", "DIFICIL" };
+    static const char* dif_en[3] = { "EASY", "NORMAL", "HARD" };
+    menu_fila(8,  T("JUGADORES", "PLAYERS"), modo_jugadores ? T("2 JUGADORES", "2 PLAYERS") : T("1 JUGADOR", "1 PLAYER"), menu_sel == 0, TRUE);
+    menu_fila(10, T("MODO", "MODE"), modo_juego_seleccionada ? T("LIBRE", "FREE") : T("HISTORIA", "STORY"), menu_sel == 1, menu_fila_activa(1));
+    menu_fila(12, T("DIFICULTAD", "DIFFICULTY"), idioma ? dif_en[d_sel] : dif_es[d_sel], menu_sel == 2, menu_fila_activa(2));
+    menu_fila(14, T("IDIOMA", "LANGUAGE"), idioma ? "ENGLISH" : "CASTELLANO", menu_sel == 3, TRUE);
+    menu_fila(16, T("INTRODUCIR PASSWORD", "ENTER PASSWORD"), NULL, menu_sel == 4, menu_fila_activa(4));
+    menu_fila(18, T("EMPEZAR PARTIDA", "START GAME"), NULL, menu_sel == 5, TRUE);
+    menu_texto(T("ARR/ABA ELEGIR   IZQ/DER CAMBIAR", "UP/DOWN SELECT  LEFT/RIGHT CHANGE"), T(4, 3), 20, PAL3);
+
+    // descripción de la opción elegida
+    switch (menu_sel) {
+        case 0:
+            if (modo_jugadores) menu_descripcion(T("UNO ES EL PAJARO Y OTRO EL CAZADOR", "ONE IS THE BIRD, ONE THE HUNTER"), T("MAS OPCIONES TRAS START", "MORE OPTIONS AFTER START"), 23);
+            else menu_descripcion(T("TU CONTRA EL CAZADOR DE LA CPU", "YOU AGAINST THE CPU HUNTER"), NULL, 23);
+            break;
+        case 1:
+            if (modo_juego_seleccionada) menu_descripcion(T("UNA PARTIDA RAPIDA", "A QUICK GAME"), T("EN UN LABERINTO AL AZAR", "IN A RANDOM MAZE"), 23);
+            else menu_descripcion(T("4 MUNDOS DE 6 FASES", "4 WORLDS OF 6 STAGES"), T("CADA MUNDO ACABA CON UN JEFE", "EACH WORLD ENDS WITH A BOSS"), 23);
+            break;
+        case 2:
+            if (d_sel == 0) menu_descripcion(T("2 MINUTOS Y 5 POLLUELOS", "2 MINUTES AND 5 CHICKS"), T("POR FASE", "PER STAGE"), 23);
+            else if (d_sel == 1) menu_descripcion(T("3 MINUTOS Y 10 POLLUELOS", "3 MINUTES AND 10 CHICKS"), T("POR FASE", "PER STAGE"), 23);
+            else menu_descripcion(T("5 MINUTOS Y 15 POLLUELOS", "5 MINUTES AND 15 CHICKS"), T("POR FASE", "PER STAGE"), 23);
+            break;
+        case 3: menu_descripcion(T("IDIOMA DE LOS TEXTOS", "LANGUAGE OF ALL TEXTS"), NULL, 23); break;
+        case 4: menu_descripcion(T("EMPIEZA EN EL JEFE DE UN MUNDO", "START AT A WORLD BOSS"), T("CON SU PASSWORD", "WITH ITS PASSWORD"), 23); break;
+        default: menu_descripcion(T("PULSA START PARA JUGAR", "PRESS START TO PLAY"), NULL, 23); break;
     }
-
-    menu_texto(T("JUGADORES", "PLAYERS"), 3, 9, PAL1);  menu_texto(T("IZQ/DER", "LEFT/RIGHT"), T(30, 27), 9, PAL3);
-    menu_opcion(T("1 JUGADOR CONTRA LA CPU", "1 PLAYER VS THE CPU"), 4, 10, modo_jugadores == 0);
-    menu_opcion(T("2 JUGADORES", "2 PLAYERS"), 4, 11, modo_jugadores == 1);
-
-    menu_texto(T("MODO", "MODE"), 3, 13, PAL1);         menu_texto("A / B", 32, 13, PAL3);
-    menu_opcion(T("HISTORIA  4 MUNDOS x 6 FASES", "STORY     4 WORLDS x 6 STAGES"), 4, 14, modo_juego_seleccionada == 0);
-    menu_opcion(T("LIBRE     UN MAPA AL AZAR", "FREE      ONE RANDOM MAZE"), 4, 15, modo_juego_seleccionada == 1);
-
-    menu_texto(T("DIFICULTAD", "DIFFICULTY"), 3, 18, PAL1); menu_texto(T("ARR/ABA", "UP/DOWN"), 30, 18, PAL3);
-    menu_opcion(T("FACIL    2 MIN   5 POLLUELOS", "EASY     2 MIN   5 CHICKS"), 4, 19, d_sel == 0);
-    menu_opcion(T("MEDIO    3 MIN  10 POLLUELOS", "NORMAL   3 MIN  10 CHICKS"), 4, 20, d_sel == 1);
-    menu_opcion(T("DIFICIL  5 MIN  15 POLLUELOS", "HARD     5 MIN  15 CHICKS"), 4, 21, d_sel == 2);
-    if (modo_jugadores == 1) menu_texto(T("2 JUGADORES: OPCIONES TRAS START", "2 PLAYERS: OPTIONS AFTER START"), T(4, 5), 23, PAL3);
-    else menu_texto(T("C: PASSWORD (EMPEZAR EN UN JEFE)", "C: PASSWORD (START AT A BOSS)"), T(4, 5), 23, PAL3);
-
-    menu_texto(T("START: JUGAR    MODE: IDIOMA", "START: PLAY    MODE: LANGUAGE"), T(7, 6), 25, PAL1);
 }
 
 // ------------------------------------------------------------------ cómo jugar
@@ -216,18 +265,12 @@ void mostrar_menu_versus() {
     pantalla_imagen(&bg_versus);
     VDP_loadFont(&ts_font_menu, DMA);
     menu_paletas(&bg_versus);
+    menu_resalte();
     musica_segun_estado(ESTADO_MENU_VERSUS);
 
-    menu_opcion(modo_battle_royale ? T("BATTLE ROYALE      SI", "BATTLE ROYALE      ON") : T("BATTLE ROYALE      NO", "BATTLE ROYALE      OFF"), 5, 6, versus_sel == 0);
     static const char* papeles_es[3] = { "J1 PAJARO", "J2 PAJARO", "ALTERNAR" };
     static const char* papeles_en[3] = { "P1 BIRD", "P2 BIRD", "ALTERNATE" };
-    sprintf(buf, T("PAPELES            %s", "ROLES              %s"), idioma ? papeles_en[versus_papeles] : papeles_es[versus_papeles]);
-    menu_opcion(buf, 5, 8, versus_sel == 1);
     static const u16 segs[4] = { 60, 90, 120, 180 };
-    sprintf(buf, T("TIEMPO DE RONDA    %d SEG", "ROUND TIME         %d SEC"), segs[versus_tiempo_idx]);
-    menu_opcion(buf, 5, 10, versus_sel == 2);
-    sprintf(buf, T("AL MEJOR DE        %d", "BEST OF            %d"), versus_victorias_req);
-    menu_opcion(buf, 5, 12, versus_sel == 3);
     const char* nombre;
     switch (versus_mundo_idx) {
         case 0: nombre = T("BOSQUE", "FOREST"); break;
@@ -236,15 +279,21 @@ void mostrar_menu_versus() {
         case 3: nombre = T("CIELO", "SKY"); break;
         default: nombre = T("AL AZAR", "RANDOM"); break;
     }
-    sprintf(buf, T("ESCENARIO          %s", "STAGE              %s"), nombre);
-    menu_opcion(buf, 5, 14, versus_sel == 4);
-    menu_opcion(T("VOLVER AL MENU", "BACK TO MENU"), 5, 16, versus_sel == 5);
-    if (versus_papeles == 2) menu_texto(T("LOS PAPELES CAMBIAN CADA RONDA", "ROLES SWAP EVERY ROUND"), 5, 19, PAL1);
-    else if (versus_papeles == 0) menu_texto(T("MANDO 1: PAJARO   2: CAZADOR", "PAD 1: BIRD   PAD 2: HUNTER"), 5, 19, PAL1);
-    else menu_texto(T("MANDO 1: CAZADOR   2: PAJARO", "PAD 1: HUNTER   PAD 2: BIRD"), 5, 19, PAL1);
-    menu_texto(T("PAJARO A/B: HUEVO  (ATURDE)", "BIRD A/B: EGG  (STUNS)"), 5, 21, PAL3);
-    menu_texto(T("CAZADOR A/B: RED  (ENREDA)", "HUNTER A/B: NET  (TANGLES)"), 5, 22, PAL3);
-    menu_texto(T("PULSA START PARA EMPEZAR", "PRESS START TO BEGIN"), T(8, 10), 25, PAL1);
+    menu_fila(6, "BATTLE ROYALE", modo_battle_royale ? T("SI", "ON") : "NO", versus_sel == 0, TRUE);
+    menu_fila(8, T("PAPELES", "ROLES"), idioma ? papeles_en[versus_papeles] : papeles_es[versus_papeles], versus_sel == 1, TRUE);
+    sprintf(buf, T("%d SEG", "%d SEC"), segs[versus_tiempo_idx]);
+    menu_fila(10, T("TIEMPO DE RONDA", "ROUND TIME"), buf, versus_sel == 2, TRUE);
+    sprintf(buf, "%d", versus_victorias_req);
+    menu_fila(12, T("AL MEJOR DE", "BEST OF"), buf, versus_sel == 3, TRUE);
+    menu_fila(14, T("ESCENARIO", "STAGE"), nombre, versus_sel == 4, TRUE);
+    menu_fila(16, T("VOLVER AL MENU", "BACK TO MENU"), NULL, versus_sel == 5, TRUE);
+
+    menu_texto(T("PULSA START PARA EMPEZAR", "PRESS START TO BEGIN"), T(8, 10), 18, PAL0);
+    if (versus_papeles == 2) menu_texto(T("LOS PAPELES CAMBIAN CADA RONDA", "ROLES SWAP EVERY ROUND"), T(5, 9), 21, PAL1);
+    else if (versus_papeles == 0) menu_texto(T("MANDO 1: PAJARO   2: CAZADOR", "PAD 1: BIRD   PAD 2: HUNTER"), T(6, 7), 21, PAL1);
+    else menu_texto(T("MANDO 1: CAZADOR   2: PAJARO", "PAD 1: HUNTER   PAD 2: BIRD"), T(6, 7), 21, PAL1);
+    menu_texto(T("PAJARO A/B: HUEVO (ATURDE)", "BIRD A/B: EGG (STUNS)"), T(7, 10), 23, PAL3);
+    menu_texto(T("CAZADOR A/B: RED (ENREDA)", "HUNTER A/B: NET (TANGLES)"), T(7, 8), 25, PAL3);
 }
 
 // ------------------------------------------------------------------ intro de cada mundo
@@ -268,16 +317,16 @@ void mostrar_intro_mundo_actual() {
 
 // ------------------------------------------------------------------ historia (4 viñetas, texto a máquina)
 static const char* const historia_es[4][2] = {
-    { "EN LO MAS PROFUNDO DEL BOSQUE,",     "FLICKI CUIDABA DE SUS POLLUELOS." },
+    { "EN LO MAS PROFUNDO DEL BOSQUE,",     "FLIKI CUIDABA DE SUS POLLUELOS." },
     { "PERO UNA NOCHE LLEGO EL CAZADOR...", "Y LOS POLLUELOS HUYERON ASUSTADOS!" },
     { "AHORA ESTAN PERDIDOS POR BOSQUES,",  "VOLCANES, MARES Y CIELOS." },
-    { "AYUDA A FLICKI A LLEVARLOS A CASA",  "SIN QUE EL CAZADOR LOS ATRAPE!" },
+    { "AYUDA A FLIKI A LLEVARLOS A CASA",  "SIN QUE EL CAZADOR LOS ATRAPE!" },
 };
 static const char* const historia_en[4][2] = {
-    { "DEEP IN THE FOREST, FLICKI LOOKED",  "AFTER HER LITTLE CHICKS." },
+    { "DEEP IN THE FOREST, FLIKI LOOKED ",  "AFTER HER LITTLE CHICKS." },
     { "BUT ONE NIGHT THE HUNTER CAME...",   "AND THE CHICKS FLED IN FRIGHT!" },
     { "NOW THEY ARE LOST IN FORESTS,",      "VOLCANOES, SEAS AND SKIES." },
-    { "HELP FLICKI BRING THEM HOME",        "BEFORE THE HUNTER CATCHES THEM!" },
+    { "HELP FLIKI BRING THEM HOME",         "BEFORE THE HUNTER CATCHES THEM!" },
 };
 static u16 hist_panel, hist_t;
 #define HIST_COL   3

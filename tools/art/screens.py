@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Full-screen 16-colour backgrounds for Flicki's Escape (title, menus, world intros, endings).
+"""Full-screen 16-colour backgrounds for Fliki's Escape DX (title, menus, world intros, endings).
 Characters are NOT baked in: the game puts them on top as sprites (own palettes), so each image
 keeps a single 16-colour palette. Reserved indices in every image:
   13 = panel interior (also the opaque menu-font background), 14 = black/shadow, 15 = white.
@@ -77,7 +77,7 @@ def glyph(ch):
 
 def text_width(txt, s, gap=1): return len(txt) * (5 + gap) * s - gap * s
 
-def big_text(img, txt, x, y, s, fills, outline=9, shadow=14, hi=15, center=False):
+def big_text(img, txt, x, y, s, fills, outline=9, shadow=14, hi=15, center=False, outer=None):
     """chunky logo text: glyph pixels scaled by s, banded fill, thick outline, drop shadow, top highlight."""
     if center: x = (W - text_width(txt, s)) // 2
     mask = np.zeros((H, W), bool)
@@ -98,8 +98,17 @@ def big_text(img, txt, x, y, s, fills, outline=9, shadow=14, hi=15, center=False
         for dx in range(-o, o + 1):
             if dx * dx + dy * dy <= o * o + 1:
                 dil |= np.roll(np.roll(mask, dy, 0), dx, 1)
-    sh = np.roll(np.roll(dil, o + 1, 0), o + 1, 1)
-    img[sh & ~dil] = shadow
+    ext = dil
+    if outer is not None:                               # segundo contorno, claro, por fuera del oscuro
+        ext = np.zeros_like(mask)
+        o2 = o + 2
+        for dy in range(-o2, o2 + 1):
+            for dx in range(-o2, o2 + 1):
+                if dx * dx + dy * dy <= o2 * o2 + 1:
+                    ext |= np.roll(np.roll(mask, dy, 0), dx, 1)
+    sh = np.roll(np.roll(ext, 3, 0), 3, 1) if outer is not None else np.roll(np.roll(dil, o + 1, 0), o + 1, 1)
+    img[sh & ~ext] = shadow
+    if outer is not None: img[ext & ~dil] = outer
     img[dil & ~mask] = outline
     for b, col in enumerate(fills):
         img[mask & (band == b)] = col
@@ -155,6 +164,47 @@ def forest_scene(img, ground_y=168):
     for i in range(40):
         x = hsh(i, 11) % W; y = ground_y + 6 + hsh(i, 12) % (H - ground_y - 8)
         img[y, x] = 15 if i % 3 else 10
+
+def title_scene(img, ground_y=172):
+    """amanecer: cielo degradado hacia un horizonte cálido, nubes, montañas, bosque y prado.
+    índices: 1-4 cielo (de arriba abajo), 5 montañas, 6 bosque oscuro, 7 bosque claro / hierba oscura, 8 prado."""
+    vgrad(img, 0, 128, [1, 2, 3, 4])
+    disc(img, 250, 112, 26, 4); disc(img, 250, 112, 18, 15)                      # sol naciente
+    def nube(cx, cy, s):
+        for (dx, dy, r) in ((-14, 2, 8), (-4, -3, 11), (8, -1, 9), (17, 3, 6)):
+            disc(img, cx + dx * s, cy + dy * s, r * s, 15, 0.7)
+        rect(img, int(cx - 18 * s), int(cy + 2 * s), int(cx + 22 * s), int(cy + 6 * s), 15)
+        for x in range(int(cx - 18 * s), int(cx + 22 * s)):                    # base sombreada
+            for y in range(int(cy + 4 * s), int(cy + 7 * s)):
+                if 0 <= x < W and 0 <= y < H and img[y, x] == 15 and (x + y) % 2: img[y, x] = 3
+    nube(48, 104, 1.0); nube(150, 118, 0.7); nube(296, 92, 0.8)
+    silhouette(img, lambda x: 118 + 14 * math.sin(x / 41.0 + 0.6) + 7 * math.sin(x / 17.0) - 10 * math.exp(-((x - 90) / 40.0) ** 2), 5, 150)
+    for i in range(-1, 18):                                                      # copas del bosque
+        cx = i * 20 + (hsh(i, 3) % 10); r = 13 + hsh(i, 4) % 6; cy = 140 - (hsh(i, 5) % 8)
+        disc(img, cx, cy, r, 6)
+        disc(img, cx - 4, cy - 5, r * 0.45, 7)
+    rect(img, 0, 142, W, ground_y, 6)
+    for x in range(0, W, 12):                                                    # setos al borde del prado
+        disc(img, x + 6, ground_y - 5, 8, 7)
+    rect(img, 0, ground_y, W, H, 8)
+    for y in range(ground_y, H):
+        for x in range(W):
+            if hsh(x // 2, y // 2, 7) % 100 < 14: img[y, x] = 7
+    rect(img, 0, ground_y, W, ground_y + 2, 7)
+    for i in range(36):
+        x = hsh(i, 11) % W; y = ground_y + 6 + hsh(i, 12) % (H - ground_y - 8)
+        img[y, x] = 15 if i % 3 else 10
+
+def badge(img, cx, cy, r, fill, edge=14, ring=15):
+    """estrella de 12 puntas (sello "DX")"""
+    for y in range(cy - r - 2, cy + r + 3):
+        for x in range(cx - r - 2, cx + r + 3):
+            if not (0 <= x < W and 0 <= y < H): continue
+            a = math.atan2(y - cy, x - cx); d = math.hypot(x - cx, y - cy)
+            rr = r * (0.86 + 0.14 * math.cos(12 * a))
+            if d < rr - 3.2: img[y, x] = fill
+            elif d < rr - 1.6: img[y, x] = ring
+            elif d < rr: img[y, x] = edge
 
 def volcano_scene(img, ground_y=168):
     vgrad(img, 0, 150, [1, 2, 3])
@@ -294,38 +344,54 @@ def variants(es, en):
 
 def main():
     # ---------------- title (same in both languages)
-    img = canvas(); forest_scene(img, ground_y=176)
-    big_text(img, "FLICKI'S", 0, 18, 5, [10, 11, 12], center=True)
-    # "ESCAPE DX": la edición renovada; DX en rojo (el color 13 del panel no se usa en el título)
-    x0 = (W - (text_width("ESCAPE", 5) + 14 + text_width("DX", 5))) // 2
-    big_text(img, "ESCAPE", x0, 72, 5, [10, 11, 12])
-    big_text(img, "DX", x0 + text_width("ESCAPE", 5) + 14, 72, 5, [13, 13, 13])
-    save(img, pal(FOREST, panel_bg=(224, 40, 64)), 'bg_title.png')
+    TITLE = [(40, 80, 184), (80, 132, 228), (150, 196, 248), (252, 214, 168), (120, 140, 196),
+             (36, 96, 64), (72, 148, 72), (112, 188, 80)]
+    img = canvas(); title_scene(img)
+    big_text(img, "FLIKI'S", 0, 12, 4, [10, 11, 12], center=True, outer=15)
+    big_text(img, "ESCAPE", 0, 50, 6, [10, 11, 12], center=True, outer=15)
+    ex = (W + text_width("ESCAPE", 6)) // 2
+    badge(img, ex + 2, 98, 27, 13)
+    # "DX" con letras propias de trazo doble, en blanco con sombra (se lee mejor dentro del sello)
+    DXG = {'D': ["######..", "##...##.", "##....##", "##....##", "##....##", "##...##.", "######.."],
+           'X': ["##....##", ".##..##.", "..####..", "...##...", "..####..", ".##..##.", "##....##"]}
+    tx, ty = ex + 2 - 17, 98 - 7
+    for col, d in ((14, 1), (15, 0)):
+        for i, ch in enumerate("DX"):
+            for gy, row in enumerate(DXG[ch]):
+                for gx, c in enumerate(row):
+                    if c == '#': rect(img, tx + i * 18 + gx * 2 + d, ty + gy * 2 + d, tx + i * 18 + gx * 2 + 2 + d, ty + gy * 2 + 2 + d, col)
+    save(img, pal(TITLE, logo=[(96, 40, 16)] + GOLD[1:], panel_bg=(216, 32, 56)), 'bg_title.png')
 
     # ---------------- language select
-    img = canvas(); forest_scene(img, ground_y=176)
-    big_text(img, "FLICKI'S ESCAPE", 0, 20, 3, [10, 11, 12], center=True)
+    img = canvas(); title_scene(img)
+    big_text(img, "FLIKI'S ESCAPE DX", 0, 22, 3, [10, 11, 12], center=True, outer=15)
     panel(img, 64, 80, 256, 160)
-    save(img, pal(FOREST), 'bg_idioma.png')
+    save(img, pal(TITLE, logo=[(96, 40, 16)] + GOLD[1:]), 'bg_idioma.png')
 
     # ---------------- menus
-    MENU = [(40, 92, 64), (48, 104, 72), (64, 128, 84), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)]
+    def oscuro(p, k=0.42, tinte=(0, 0, 0)):
+        return [tuple(int(c[i] * k + tinte[i]) for i in range(3)) for c in p]
+    MENU = oscuro(TITLE)
+    ROJO = oscuro(TITLE, 0.36, (40, 0, 8))
+    LOGO = [(96, 40, 16)] + GOLD[1:]
     for suf, t in variants("OPCIONES", "OPTIONS"):
-        img = canvas(); pattern_bg(img, 1, 2, 3)
-        panel(img, 8, 38, 312, 218)
-        big_text(img, t, 0, 9, 3, [10, 11, 12], center=True)
-        save(img, pal(MENU), f'bg_opciones{suf}.png')
+        img = canvas(); title_scene(img)
+        panel(img, 8, 40, 312, 172)                     # opciones (filas 6 a 20)
+        panel(img, 8, 178, 312, 218)                    # descripción de la opción elegida
+        big_text(img, t, 0, 8, 3, [10, 11, 12], center=True, outer=15)
+        save(img, pal(MENU, logo=LOGO), f'bg_opciones{suf}.png')
 
-    img = canvas(); pattern_bg(img, 1, 2, 3)
-    panel(img, 16, 38, 304, 218)
-    big_text(img, "VERSUS", 0, 9, 3, [10, 11, 12], center=True)
-    save(img, pal([(80, 30, 40), (100, 40, 52), (130, 56, 64)] + [(0, 0, 0)] * 5), 'bg_versus.png')
+    img = canvas(); title_scene(img)
+    panel(img, 8, 40, 312, 156)
+    panel(img, 8, 162, 312, 218)
+    big_text(img, "VERSUS", 0, 8, 3, [10, 11, 12], center=True, outer=15)
+    save(img, pal(ROJO, logo=LOGO, panel_bg=(40, 24, 48)), 'bg_versus.png')
 
     for suf, t in variants("COMO JUGAR", "HOW TO PLAY"):
-        img = canvas(); pattern_bg(img, 1, 2, 3)
+        img = canvas(); title_scene(img)
         panel(img, 8, 38, 312, 218)
-        big_text(img, t, 0, 9, 3, [10, 11, 12], center=True)
-        save(img, pal(MENU), f'bg_como_jugar{suf}.png')
+        big_text(img, t, 0, 8, 3, [10, 11, 12], center=True, outer=15)
+        save(img, pal(MENU, logo=LOGO), f'bg_como_jugar{suf}.png')
 
     # ---------------- world intros
     WORLD = ("MUNDO", "WORLD")
