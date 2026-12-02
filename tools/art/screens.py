@@ -433,6 +433,11 @@ def main():
         big_text(img, t, 0, 24 + (4 if sc == 3 else 0), sc, [12, 10, 11], center=True)
         small_text(img, sub, 0, 72, center=True)
         save(img, pal(SKY, logo=SKYLOGO), f'bg_fin_juego{suf}.png')
+    for suf, (t, sub) in variants(("FIN DE LA DEMO", "GRACIAS POR JUGAR!"), ("END OF THE DEMO", "THANKS FOR PLAYING!")):
+        img = canvas(); sky_scene(img)
+        big_text(img, t, 0, 26, 3, [12, 10, 11], center=True, outer=15)
+        small_text(img, sub, 0, 64, center=True)
+        save(img, pal(SKY, logo=SKYLOGO), f'bg_fin_demo{suf}.png')
 
     for suf, (a, b) in variants(("GANA EL", "PAJARO!"), ("THE BIRD", "WINS!")):
         img = canvas(); forest_scene(img)

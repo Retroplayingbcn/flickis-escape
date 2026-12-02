@@ -36,7 +36,14 @@ enum { ESTADO_TITULO, ESTADO_MENU, ESTADO_JUEGO, ESTADO_GAMEOVER, ESTADO_FINJUEG
        ESTADO_INTRO, ESTADO_COMO_JUGAR, ESTADO_MENU_VERSUS, ESTADO_IDIOMA, ESTADO_HISTORIA, ESTADO_PASSWORD };
 
 enum { MUNDO_BOSQUE, MUNDO_VOLCAN, MUNDO_MARINO, MUNDO_CELESTE };
-#define FASE_JEFE        6       // la sexta fase de cada mundo es el enfrentamiento final
+#define FASE_JEFE        6
+
+// Versión demo (compilar con -DDEMO): solo el mundo del bosque, sin 2 jugadores, modo libre ni passwords
+#ifdef DEMO
+#define ES_DEMO 1
+#else
+#define ES_DEMO 0
+#endif       // la sexta fase de cada mundo es el enfrentamiento final
 
 #define MAX_HISTORIAL         256
 #define HIST_MASK             255
@@ -277,6 +284,7 @@ void mostrar_pantalla_continue();
 void mostrar_game_over();
 void mostrar_enhorabuena();
 void mostrar_ganador_versus();
+void mostrar_fin_demo();
 void mostrar_password();
 void password_entrada(u16 pulsado);
 

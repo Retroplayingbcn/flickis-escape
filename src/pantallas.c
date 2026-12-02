@@ -100,6 +100,7 @@ static void menu_fila(u16 y, const char* etiqueta, const char* valor, bool sel, 
         return;
     }
     menu_texto(buf, FILA_X0, y, PAL3);
+    if (ES_DEMO && !activa) { menu_texto(valor, FILA_X0 + FILA_ANCHO - 3 - strlen(valor), y, PAL3); return; }
     menu_texto(activa ? valor : "--", FILA_X0 + FILA_ANCHO - 3 - (activa ? strlen(valor) : 2), y, activa ? PAL0 : PAL3);
 }
 static void menu_descripcion(const char* a, const char* b, u16 y) {
@@ -175,6 +176,7 @@ void mostrar_pantalla_titulo() {
     for (u16 i = 0; i < 3; i++) pantalla_sprite(&chick_sprite, -48 - i * 18, 160, PAL2, 0, 1, FALSE);
     pantalla_sprite(&hunter_sprite, -150, 152, PAL3, ANIM_LADO, 1, FALSE);
     texto_centrado("(C) 2026 RETROPLAYING BCN", 26);
+    if (ES_DEMO) texto_centrado(T("- VERSION DEMO -", "- DEMO VERSION -"), 15);
     musica_segun_estado(ESTADO_TITULO);
     titulo_parpadeo = TRUE;
 }
@@ -182,7 +184,10 @@ void mostrar_pantalla_titulo() {
 // ------------------------------------------------------------------ menú principal
 u16 menu_sel = 5;
 
-bool menu_fila_activa(u16 f) { return modo_jugadores == 0 || (f != 1 && f != 2 && f != 4); }
+bool menu_fila_activa(u16 f) {
+    if (ES_DEMO) return f == 2 || f == 3 || f == 5;               // la demo: solo dificultad, idioma y empezar
+    return modo_jugadores == 0 || (f != 1 && f != 2 && f != 4);
+}
 
 void mostrar_menu_opciones() {
     char buf[40];
@@ -222,7 +227,10 @@ void mostrar_menu_opciones() {
             break;
         case 3: menu_descripcion(T("IDIOMA DE LOS TEXTOS", "LANGUAGE OF ALL TEXTS"), NULL, 23); break;
         case 4: menu_descripcion(T("EMPIEZA EN EL JEFE DE UN MUNDO", "START AT A WORLD BOSS"), T("CON SU PASSWORD", "WITH ITS PASSWORD"), 23); break;
-        default: menu_descripcion(T("PULSA START PARA JUGAR", "PRESS START TO PLAY"), NULL, 23); break;
+        default:
+            if (ES_DEMO) menu_descripcion(T("DEMO: EL MUNDO DEL BOSQUE", "DEMO: THE FOREST WORLD"), T("JUEGO COMPLETO EN ITCH.IO", "FULL GAME ON ITCH.IO"), 23);
+            else menu_descripcion(T("PULSA START PARA JUGAR", "PRESS START TO PLAY"), NULL, 23);
+            break;
     }
 }
 
@@ -439,6 +447,25 @@ void mostrar_enhorabuena() {
     char buf[40];
     sprintf(buf, T("PUNTOS %06ld", "SCORE %06ld"), flicky.puntuacion);
     texto_centrado(buf, 15);
+    pantalla_sprite(&hero_sprite, 152, 150, PAL2, ANIM_FELIZ, 0, FALSE);
+    for (u16 i = 0; i < 4; i++) pantalla_sprite(&chick_sprite, 104 + i * 32 + (i >= 2 ? 16 : 0), 158, PAL2, 0, 0, FALSE);
+    musica_segun_estado(ESTADO_FINJUEGO);
+    titulo_parpadeo = TRUE;
+}
+
+// Final de la demo: tras vencer al jefe del bosque
+void mostrar_fin_demo() {
+    estado_actual = ESTADO_FINJUEGO;
+    pantalla_imagen(IMG(bg_fin_demo));
+    VDP_loadFont(&ts_font, DMA);
+    VDP_setTextPalette(PAL0);
+    PAL_setPalette(PAL2, pal_items.data, CPU);
+    char buf[40];
+    sprintf(buf, T("PUNTOS %06ld", "SCORE %06ld"), flicky.puntuacion);
+    texto_centrado(buf, 12);
+    texto_centrado(T("EL JUEGO COMPLETO TIENE 4 MUNDOS,", "THE FULL GAME HAS 4 WORLDS,"), 14);
+    texto_centrado(T("4 JEFES Y MODO VERSUS", "4 BOSSES AND A VERSUS MODE"), 16);
+    texto_centrado(T("YA EN ITCH.IO", "OUT NOW ON ITCH.IO"), 18);
     pantalla_sprite(&hero_sprite, 152, 150, PAL2, ANIM_FELIZ, 0, FALSE);
     for (u16 i = 0; i < 4; i++) pantalla_sprite(&chick_sprite, 104 + i * 32 + (i >= 2 ? 16 : 0), 158, PAL2, 0, 0, FALSE);
     musica_segun_estado(ESTADO_FINJUEGO);

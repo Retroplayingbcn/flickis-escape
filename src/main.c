@@ -61,7 +61,7 @@ static void menu_principal(u16 pulsado) {
     }
     else if (pulsado & BUTTON_B) { sonido(SFX_CLICK); estado_actual = ESTADO_TITULO; mostrar_pantalla_titulo(); return; }
     else if (pulsado & BUTTON_MODE) { idioma ^= 1; guardar_config(); pantalla_olvidar_imagen(); }
-    else if ((pulsado & BUTTON_C) && modo_jugadores == 0) { sonido(SFX_CLICK); mostrar_password(); return; }
+    else if ((pulsado & BUTTON_C) && modo_jugadores == 0 && !ES_DEMO) { sonido(SFX_CLICK); mostrar_password(); return; }
     else if (d) {
         switch (menu_sel) {
             case 0: modo_jugadores ^= 1; break;

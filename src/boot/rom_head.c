@@ -10,8 +10,13 @@ const ROMHeader rom_header = {
     "SEGA MEGA DRIVE ",
 #endif
     "(C)RPBCN 2026   ",
+#ifdef DEMO
+    "FLIKI'S ESCAPE DX DEMO                          ",
+    "FLIKI'S ESCAPE DX DEMO                          ",
+#else
     "FLIKI'S ESCAPE DX                               ",
     "FLIKI'S ESCAPE DX                               ",
+#endif
     "GM 00000000-01",
     0x000,
     "JD              ",
