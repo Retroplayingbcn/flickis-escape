@@ -489,14 +489,19 @@ def gen_font(opaque=False):
     for code in range(32, 128):
         ch = chr(code)
         g = EXTRA_GLYPHS.get(ch) or F.G.get(ch) or F.G.get(ch.upper()) or F.G.get(' ')
-        t = [[13 if opaque else 0]*8 for _ in range(8)]
+        fondo = 13 if opaque else 0
+        t = [[fondo]*8 for _ in range(8)]
+        # la fuente de los menús es negrita (trazo de 2 px de ancho) con sombra, como en los juegos comerciales
+        ancho = 2 if opaque else 1
         for y in range(7):
             for x in range(5):
                 if g[y][x] == '#':
-                    if y+1 < 8 and x+1 < 8 and t[y+1][x+1] == 0: t[y+1][x+1] = 14
+                    for k in range(ancho):
+                        if y+1 < 8 and x+1+k < 8 and t[y+1][x+1+k] == fondo: t[y+1][x+1+k] = 14
         for y in range(7):
             for x in range(5):
-                if g[y][x] == '#': t[y][x+1] = 15
+                if g[y][x] == '#':
+                    for k in range(ancho): t[y][min(7, x+1+k)] = 15
         tiles.append(t)
     # 16 chars per row, ROW ordering -> tile index = code-32
     W, H = 128, 48

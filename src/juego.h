@@ -266,6 +266,8 @@ void texto_centrado(const char* txt, u16 y);
 void mostrar_idioma();
 void mostrar_pantalla_titulo();
 void mostrar_menu_opciones();
+extern u16 menu_sel;
+bool menu_fila_activa(u16 f);
 void mostrar_pantalla_como_jugar();
 void mostrar_menu_versus();
 void mostrar_intro_mundo_actual();

@@ -28,32 +28,52 @@ static void ir_a_como_jugar() {
     mostrar_pantalla_como_jugar();
 }
 
+static void menu_mover(s16 d) {
+    u16 f = menu_sel;
+    do { f = (f + 6 + d) % 6; } while (!menu_fila_activa(f));
+    menu_sel = f;
+}
+
+static void menu_empezar() {
+    sonido(SFX_CLICK);
+    empezar_partida();
+    if (modo_jugadores == 1) {
+        estado_actual = ESTADO_MENU_VERSUS;
+        versus_sel = 0;
+        mostrar_menu_versus();
+    } else if (modo_juego_seleccionada == 0) {
+        mostrar_historia(TRUE);                    // en modo historia, la historia va antes de jugar
+    } else {
+        mundo_actual = random() % 4;
+        ir_a_como_jugar();
+    }
+}
+
+// Menú principal: arriba/abajo eligen la fila, izquierda/derecha cambian su valor,
+// START (o A en "empezar") juega; B vuelve al título. MODE cambia el idioma y C abre el password.
 static void menu_principal(u16 pulsado) {
-    bool cambio = TRUE;
-    if (pulsado & BUTTON_UP)         { if (d_sel > 0) d_sel--; else cambio = FALSE; }
-    else if (pulsado & BUTTON_DOWN)  { if (d_sel < 2) d_sel++; else cambio = FALSE; }
-    else if (pulsado & BUTTON_LEFT)  { if (modo_jugadores > 0) modo_jugadores--; else cambio = FALSE; }
-    else if (pulsado & BUTTON_RIGHT) { if (modo_jugadores < 1) modo_jugadores++; else cambio = FALSE; }
-    else if (pulsado & BUTTON_A)     modo_juego_seleccionada = 0;
-    else if (pulsado & BUTTON_B)     modo_juego_seleccionada = 1;
-    else if (pulsado & BUTTON_MODE)  { idioma ^= 1; guardar_config(); pantalla_olvidar_imagen(); }
-    else if ((pulsado & BUTTON_C) && modo_jugadores == 0) { sonido(SFX_CLICK); mostrar_password(); return; }
+    s16 d = (pulsado & (BUTTON_RIGHT | BUTTON_A)) ? 1 : (pulsado & BUTTON_LEFT) ? -1 : 0;
+    if (pulsado & BUTTON_UP) menu_mover(-1);
+    else if (pulsado & BUTTON_DOWN) menu_mover(1);
     else if (pulsado & BUTTON_START) {
-        sonido(SFX_CLICK);
-        empezar_partida();
-        if (modo_jugadores == 1) {
-            estado_actual = ESTADO_MENU_VERSUS;
-            versus_sel = 0;
-            mostrar_menu_versus();
-        } else if (modo_juego_seleccionada == 0) {
-            mostrar_historia(TRUE);                    // en modo historia, la historia va antes de jugar
-        } else {
-            mundo_actual = random() % 4;
-            ir_a_como_jugar();
+        if (menu_sel == 4) { sonido(SFX_CLICK); mostrar_password(); return; }
+        menu_empezar(); return;
+    }
+    else if (pulsado & BUTTON_B) { sonido(SFX_CLICK); estado_actual = ESTADO_TITULO; mostrar_pantalla_titulo(); return; }
+    else if (pulsado & BUTTON_MODE) { idioma ^= 1; guardar_config(); pantalla_olvidar_imagen(); }
+    else if ((pulsado & BUTTON_C) && modo_jugadores == 0) { sonido(SFX_CLICK); mostrar_password(); return; }
+    else if (d) {
+        switch (menu_sel) {
+            case 0: modo_jugadores ^= 1; break;
+            case 1: modo_juego_seleccionada ^= 1; break;
+            case 2: d_sel = (d_sel + 3 + d) % 3; break;
+            case 3: idioma ^= 1; guardar_config(); pantalla_olvidar_imagen(); break;
+            case 4: if (pulsado & BUTTON_A) { sonido(SFX_CLICK); mostrar_password(); return; } else return;
+            case 5: if (pulsado & BUTTON_A) { menu_empezar(); return; } else return;
         }
-        return;
-    } else cambio = FALSE;
-    if (cambio) { sonido(SFX_CLICK); mostrar_menu_opciones(); }
+    } else return;
+    sonido(SFX_CLICK);
+    mostrar_menu_opciones();
 }
 
 static void menu_versus(u16 pulsado) {
