@@ -54,6 +54,8 @@ extern const Image bg_intro_volcan_en;
 extern const Image bg_intro_acuatico_en;
 extern const Image bg_intro_celeste_en;
 extern const Image bg_fin_juego_en;
+extern const Image bg_fin_demo;
+extern const Image bg_fin_demo_en;
 extern const Image bg_pajaro_ganador_en;
 extern const Image bg_cazador_ganador_en;
 extern const Palette pal_bosque_maze;
