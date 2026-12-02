@@ -92,3 +92,7 @@ MMLC=/ruta/a/mmlc tools/sound/build_music.sh   # música: compose.py -> MML -> V
 ```
 
 Si compilas con el `m68k-linux-gnu-gcc` de Linux en lugar del toolchain de SGDK, añade `-mstrict-align -fno-store-merging`. Sin esas opciones, GCC genera accesos de 16/32 bits a direcciones impares, que un 68000 real no admite.
+
+## Versión demo
+
+Compilando con `-DDEMO` (añadido a `EXTRA_FLAGS`) se genera una demo gratuita: solo el mundo del bosque (6 fases con su jefe), sin modo 2 jugadores, modo libre ni passwords, con "VERSION DEMO" en el título y una pantalla final que invita a conseguir el juego completo. La ROM está en `rom/FlikisEscapeDX_Demo.bin`.

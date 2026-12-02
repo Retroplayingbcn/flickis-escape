@@ -64,7 +64,7 @@ void inicializar_juego() {
     if (en_jefe) {
         tiempo_restante_segundos = 120 + (2 - d_sel) * 30; tiempo_inicial = tiempo_restante_segundos;
         if (municion < 2) municion = 2;
-        password_mundo = mundo_actual;                  // desde aquí, el password de este jefe
+        if (!ES_DEMO) password_mundo = mundo_actual;                  // desde aquí, el password de este jefe
     }
     corazones = 0;
 
@@ -192,7 +192,7 @@ void fase_superada(bool fue_jefe) {
         sumar_puntos(bonus);
         secuencia_heroe(ANIM_FELIZ, 80, FALSE);
     }
-    if (modo_juego_seleccionada == 0 && fase_actual + 1 == FASE_JEFE) {
+    if (!ES_DEMO && modo_juego_seleccionada == 0 && fase_actual + 1 == FASE_JEFE) {
         // antes del jefe, el password para poder volver aquí
         char buf[32];
         sprintf(buf, T("PASSWORD DEL JEFE: %s", "BOSS PASSWORD: %s"), password_de(mundo_actual, d_sel));
@@ -222,6 +222,7 @@ void fase_superada(bool fue_jefe) {
     fase_actual++;
     if (fase_actual > FASE_JEFE) { fase_actual = 1; mundo_actual++; }
     finalizar_partida();
+    if (ES_DEMO && mundo_actual > MUNDO_BOSQUE) { guardar_record(); mostrar_fin_demo(); return; }   // fin de la demo
     if (mundo_actual > MUNDO_CELESTE) { guardar_record(); mostrar_enhorabuena(); return; }
     if (fase_actual == 1) {
         estado_actual = ESTADO_INTRO;

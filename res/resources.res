@@ -24,6 +24,8 @@ IMAGE bg_intro_volcan_en "gfx/bg_intro_volcan_en.png"
 IMAGE bg_intro_acuatico_en "gfx/bg_intro_acuatico_en.png"
 IMAGE bg_intro_celeste_en "gfx/bg_intro_celeste_en.png"
 IMAGE bg_fin_juego_en "gfx/bg_fin_juego_en.png"
+IMAGE bg_fin_demo "gfx/bg_fin_demo.png"
+IMAGE bg_fin_demo_en "gfx/bg_fin_demo_en.png"
 IMAGE bg_pajaro_ganador_en "gfx/bg_pajaro_ganador_en.png"
 IMAGE bg_cazador_ganador_en "gfx/bg_cazador_ganador_en.png"
 
